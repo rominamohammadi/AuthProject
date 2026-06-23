@@ -1,0 +1,30 @@
+services:
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      REDIS_URL: redis://redis:6379
+      USER_CACHE_TTL: "300"       # seconds — how long user profiles stay cached
+    depends_on:
+      redis:
+        condition: service_healthy
+    # Auto-restart if it crashes while Redis is starting up
+    restart: on-failure
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"               # expose so you can run redis-cli locally
+    volumes:
+      - redis_data:/data           # persist across restarts
+    command: redis-server --save 60 1 --loglevel warning
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  redis_data:
